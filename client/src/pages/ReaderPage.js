@@ -35,6 +35,14 @@ export function ReaderPage() {
     const currentPageRef = useRef(1);
     const saveTimer = useRef(undefined);
     useEffect(() => {
+        // `instant` is not supported consistently on mobile browsers. Override the
+        // app-wide smooth-scroll rule while reading so standard `auto` is immediate.
+        const root = document.documentElement;
+        const previousScrollBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        return () => { root.style.scrollBehavior = previousScrollBehavior; };
+    }, []);
+    useEffect(() => {
         if (!manhwaId)
             return;
         let cancelled = false;
@@ -87,7 +95,7 @@ export function ReaderPage() {
             }
             // Reader jumps should be immediate; the app-wide smooth setting is too
             // slow when the saved position is far down a chapter.
-            window.setTimeout(() => document.getElementById(`page-${boundedPage}`)?.scrollIntoView({ behavior: "instant", block: "start" }), 80);
+            window.setTimeout(() => document.getElementById(`page-${boundedPage}`)?.scrollIntoView({ behavior: "auto", block: "start" }), 80);
         })
             .catch(() => !cancelled && setError("This chapter is unavailable."))
             .finally(() => !cancelled && setLoading(false));
@@ -136,7 +144,7 @@ export function ReaderPage() {
         // Do not scroll when the person was selecting text.
         if (String(window.getSelection?.() ?? "").length > 0)
             return;
-        window.scrollBy({ top: Math.round(window.innerHeight * 0.95), behavior: "instant" });
+        window.scrollBy({ top: Math.round(window.innerHeight * 0.85), behavior: "auto" });
     }
     function continueReading() {
         if (!resumePoint || !manhwaId)
@@ -145,7 +153,7 @@ export function ReaderPage() {
             changeChapter(resumePoint.chapterId);
             return;
         }
-        document.getElementById(`page-${resumePoint.pageNumber}`)?.scrollIntoView({ behavior: "instant", block: "start" });
+        document.getElementById(`page-${resumePoint.pageNumber}`)?.scrollIntoView({ behavior: "auto", block: "start" });
     }
     if (error)
         return _jsxs("main", { className: "reader-error", children: [_jsx("p", { children: error }), _jsx(Link, { to: "/", children: "Back to library" })] });
