@@ -134,7 +134,7 @@ export function ReaderPage() {
         // Do not scroll when the person was selecting text.
         if (String(window.getSelection?.() ?? "").length > 0)
             return;
-        window.scrollBy({ top: Math.round(window.innerHeight * 0.85), behavior: "smooth" });
+        window.scrollBy({ top: Math.round(window.innerHeight * 0.85), behavior: "instant" });
     }
     function continueReading() {
         if (!resumePoint || !manhwaId)
