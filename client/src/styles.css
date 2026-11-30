@@ -509,6 +509,19 @@ input[type="file"] {
   text-overflow: ellipsis;
 }
 
+.reader-manhwa-link {
+  overflow: hidden;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-manhwa-link:hover {
+  text-decoration: underline;
+}
+
 .reader-title span {
   color: #a4a0b0;
   font-size: .75rem;

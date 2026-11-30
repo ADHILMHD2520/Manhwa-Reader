@@ -1,6 +1,7 @@
 import { Schema, model } from "mongoose";
 const manhwaSchema = new Schema({
     title: { type: String, required: true, trim: true, maxlength: 180, index: true },
+    slug: { type: String, trim: true, lowercase: true, unique: true, sparse: true },
     description: { type: String, required: true, trim: true, maxlength: 10_000 },
     coverImage: { type: String, required: true },
     coverImagePublicId: { type: String },

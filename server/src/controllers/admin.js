@@ -8,6 +8,7 @@ import { createChapterUpload } from "../services/chapter-upload.js";
 import { LOCAL_PDF_MARKER, deleteChapterAssets, deleteCover, signedOriginalPdfUrl, uploadCover } from "../services/storage.js";
 import { localPdfViewUrl } from "./files.js";
 import { enqueuePdfProcessing } from "../queue.js";
+import { uniqueManhwaSlug } from "../services/manhwa-slug.js";
 const allowedStatuses = new Set(["ongoing", "completed", "hiatus", "cancelled"]);
 function parseGenres(value) {
     if (Array.isArray(value))
@@ -52,7 +53,8 @@ export async function createManhwa(req, res) {
     try {
         const cover = await uploadCover(file.path);
         try {
-            const manhwa = await Manhwa.create({ ...getManhwaFields(req.body), coverImage: cover.secure_url, coverImagePublicId: cover.public_id });
+            const fields = getManhwaFields(req.body);
+            const manhwa = await Manhwa.create({ ...fields, slug: await uniqueManhwaSlug(fields.title), coverImage: cover.secure_url, coverImagePublicId: cover.public_id });
             res.status(201).json({ manhwa });
         }
         catch (error) {
@@ -74,7 +76,11 @@ export async function updateManhwa(req, res) {
     try {
         if (file)
             replacementCover = await uploadCover(file.path);
-        Object.assign(manhwa, getManhwaFields(req.body));
+        const fields = getManhwaFields(req.body);
+        const titleChanged = manhwa.title !== fields.title;
+        Object.assign(manhwa, fields);
+        if (!manhwa.slug || titleChanged)
+            manhwa.slug = await uniqueManhwaSlug(fields.title, manhwa._id);
         if (replacementCover) {
             manhwa.coverImage = replacementCover.secure_url;
             manhwa.coverImagePublicId = replacementCover.public_id;

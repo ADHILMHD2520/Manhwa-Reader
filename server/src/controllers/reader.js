@@ -3,28 +3,30 @@ import { Chapter } from "../models/chapter.js";
 import { Manhwa } from "../models/manhwa.js";
 import { ReadingProgress } from "../models/reading-progress.js";
 import { ApiError } from "../lib/errors.js";
-function assertObjectId(value, label) {
-    if (!isValidObjectId(value))
-        throw new ApiError(404, `${label} not found`);
-}
+import { backfillManhwaSlugs } from "../services/manhwa-slug.js";
 function pathId(req) {
     const value = req.params.id;
     if (typeof value !== "string")
         throw new ApiError(404, "Resource not found");
     return value;
 }
+function publicManhwa(identifier) {
+    if (isValidObjectId(identifier))
+        return Manhwa.findById(identifier);
+    return Manhwa.findOne({ slug: identifier });
+}
 export async function listPublicManhwa(_req, res) {
+    await backfillManhwaSlugs();
     const manhwa = await Manhwa.find()
-        .select("title description coverImage author artist genres status createdAt")
+        .select("title slug description coverImage author artist genres status createdAt")
         .sort({ createdAt: -1 })
         .lean();
     res.json({ manhwa });
 }
 export async function getPublicManhwa(req, res) {
     const id = pathId(req);
-    assertObjectId(id, "Manhwa");
-    const manhwa = await Manhwa.findById(id)
-        .select("title description coverImage author artist genres status createdAt")
+    const manhwa = await publicManhwa(id)
+        .select("title slug description coverImage author artist genres status createdAt")
         .lean();
     if (!manhwa)
         throw new ApiError(404, "Manhwa not found");
@@ -32,9 +34,11 @@ export async function getPublicManhwa(req, res) {
 }
 export async function listPublishedChapters(req, res) {
     const id = pathId(req);
-    assertObjectId(id, "Manhwa");
+    const manhwa = await publicManhwa(id);
+    if (!manhwa)
+        throw new ApiError(404, "Manhwa not found");
     const chapters = await Chapter.find({
-        manhwaId: id,
+        manhwaId: manhwa._id,
         processingStatus: "completed",
         publishedAt: { $exists: true },
     })
@@ -44,7 +48,8 @@ export async function listPublishedChapters(req, res) {
     res.json({ chapters });
 }
 async function publishedChapter(id) {
-    assertObjectId(id, "Chapter");
+    if (!isValidObjectId(id))
+        throw new ApiError(404, "Chapter not found");
     const chapter = await Chapter.findOne({ _id: id, processingStatus: "completed", publishedAt: { $exists: true } }).lean();
     if (!chapter)
         throw new ApiError(404, "Published chapter not found");

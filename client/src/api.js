@@ -47,8 +47,8 @@ export const adminAuth = {
 };
 export const publicApi = {
     manhwaList: async () => (await api.get("/manhwa")).data.manhwa,
-    manhwa: async (id) => (await api.get(`/manhwa/${id}`)).data.manhwa,
-    chapters: async (manhwaId) => (await api.get(`/manhwa/${manhwaId}/chapters`)).data.chapters,
+    manhwa: async (id) => (await api.get(`/manhwa/${encodeURIComponent(id)}`)).data.manhwa,
+    chapters: async (manhwaId) => (await api.get(`/manhwa/${encodeURIComponent(manhwaId)}/chapters`)).data.chapters,
     chapter: async (id) => (await api.get(`/chapters/${id}`)).data.chapter,
     pages: async (id) => (await api.get(`/chapters/${id}/pages`)).data.pages,
     progress: async (id) => (await api.get(`/chapters/${id}/progress`, { headers: readerHeaders() })).data.pageNumber,
